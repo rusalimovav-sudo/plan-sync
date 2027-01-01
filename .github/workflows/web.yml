@@ -4,7 +4,7 @@ on:
     branches: ["claude/**"]
     paths: ["docs/**", ".github/workflows/web.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   safari:
     runs-on: macos-26
@@ -21,6 +21,7 @@ jobs:
           D=$(xcrun simctl list devices available | grep -E "iPhone 17 \(" | head -1 | grep -oE "[0-9A-F-]{36}")
           xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b >/dev/null
           for u in plan-sync/ t.ics blob.html; do xcrun simctl openurl "$D" "http://localhost:8123/$u"; sleep 15; xcrun simctl io "$D" screenshot "out/$(echo $u | tr -d /).png"; done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: web, path: out/, retention-days: 7}
+      - run: |
+          rm -rf ci-out; mv out ci-out; git add ci-out
+          git -c user.name=ci -c user.email=noreply@anthropic.com commit -qm "Simulator screenshots"
+          git push origin HEAD:${GITHUB_REF_NAME}

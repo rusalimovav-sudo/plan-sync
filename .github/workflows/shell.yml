@@ -4,7 +4,7 @@ on:
     branches: ["claude/**"]
     paths: ["shell/**", ".github/workflows/shell.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-26
@@ -13,9 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash shell/build.sh
       - run: bash shell/check.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shell
-          path: out/
-          retention-days: 7
+      - run: |
+          mkdir -p ci-out; cp out/*.png out/*.ipa ci-out/; git add -f ci-out
+          git -c user.name=ci -c user.email=noreply@anthropic.com commit -qm "Simulator screenshots and build"
+          git pull -q --rebase origin ${GITHUB_REF_NAME}; git push origin HEAD:${GITHUB_REF_NAME}
