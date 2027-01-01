@@ -2,7 +2,7 @@ name: web
 on:
   push:
     branches: ["claude/**"]
-    paths: ["docs/**", ".github/workflows/web.yml"]
+    paths: ["docs/*.html", "docs/*.js", ".github/workflows/web.yml"]
 concurrency: {group: web, cancel-in-progress: true}
 permissions:
   contents: write
