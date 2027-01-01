@@ -1,0 +1,26 @@
+name: web
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["docs/**", ".github/workflows/web.yml"]
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -eux; mkdir -p out srv; cp -r docs srv/plan-sync
+          printf 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//t//EN\r\n%s\r\nEND:VCALENDAR\r\n' "$(for i in 1 2; do printf 'BEGIN:VEVENT\r\nUID:t%s\r\nDTSTAMP:20270101T000000Z\r\nDTSTART:2027011%sT100000Z\r\nDTEND:2027011%sT101000Z\r\nSUMMARY:Test %s\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:PT0S\r\nDESCRIPTION:t\r\nEND:VALARM\r\nEND:VEVENT\r\n' $i $i $i $i; done)" > srv/t.ics
+          cat > srv/blob.html <<'H'
+          <meta name=viewport content="width=device-width"><h1>blob</h1><script>fetch('t.ics').then(r=>r.text()).then(t=>{const f=new File([t],'t.ics',{type:'text/calendar'});document.body.append('canShare '+navigator.canShare({files:[f]}));location.href=URL.createObjectURL(f)})</script>
+          H
+          (cd srv && python3 -m http.server 8123 >/dev/null 2>&1 &)
+          D=$(xcrun simctl list devices available | grep -E "iPhone 17 \(" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b >/dev/null
+          for u in plan-sync/ t.ics blob.html; do xcrun simctl openurl "$D" "http://localhost:8123/$u"; sleep 15; xcrun simctl io "$D" screenshot "out/$(echo $u | tr -d /).png"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: web, path: out/, retention-days: 7}
