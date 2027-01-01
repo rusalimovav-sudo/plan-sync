@@ -21,7 +21,9 @@ jobs:
           (cd srv && python3 -m http.server 8123 >/dev/null 2>&1 &)
           D=$(xcrun simctl list devices available | grep -E "iPhone 17 \(" | head -1 | grep -oE "[0-9A-F-]{36}")
           xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b >/dev/null
-          for u in plan-sync/ blob.html; do xcrun simctl openurl "$D" "http://localhost:8123/$u"; sleep 45; xcrun simctl io "$D" screenshot "out/$(echo $u | tr -d /).png"; done
+          # A fresh simulator can take longer than openurl waits, so Safari is started first and the open is repeated.
+          xcrun simctl launch "$D" com.apple.mobilesafari || true; sleep 30
+          for u in plan-sync/ blob.html; do for n in 1 2 3; do xcrun simctl openurl "$D" "http://localhost:8123/$u" && break; [ $n -lt 3 ]; sleep 15; done; sleep 30; xcrun simctl io "$D" screenshot "out/$(echo $u | tr -d /).png"; done
       - run: |
           mkdir -p ci-out; cp out/*.png ci-out/; git add ci-out
           git -c user.name=ci -c user.email=noreply@anthropic.com commit -qm "Simulator screenshots"
