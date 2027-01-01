@@ -15,7 +15,7 @@ enum Store {
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
     }()
-    static let pack = dir.appendingPathComponent("pack.bin"), state = dir.appendingPathComponent("state.bin")
+    static let pack = dir.appendingPathComponent("pack.bin"), state = dir.appendingPathComponent("state.bin"), keyFile = dir.appendingPathComponent("key.bin")
     private static let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: "pack-key"]
 
     static func saveKey(_ k: Data) {
@@ -23,16 +23,19 @@ enum Store {
         var q = query
         q[kSecValueData as String] = k
         q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        SecItemAdd(q as CFDictionary, nil)
+        // Some re-signed builds have no keychain access: then the key stays in a file that iOS locks with the phone.
+        if SecItemAdd(q as CFDictionary, nil) == errSecSuccess { try? FileManager.default.removeItem(at: keyFile) }
+        else { try? k.write(to: keyFile, options: [.atomic, .completeFileProtection]) }
     }
     static func loadKey() -> Data? {
         var q = query, r: CFTypeRef?
         q[kSecReturnData as String] = true
-        return SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess ? r as? Data : nil
+        return SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess ? r as? Data : try? Data(contentsOf: keyFile)
     }
     static func clear() {
         SecItemDelete(query as CFDictionary)
         try? FileManager.default.removeItem(at: pack)
+        try? FileManager.default.removeItem(at: keyFile)
     }
 }
 
