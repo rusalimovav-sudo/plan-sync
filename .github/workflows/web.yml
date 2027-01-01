@@ -22,6 +22,6 @@ jobs:
           xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b >/dev/null
           for u in plan-sync/ t.ics blob.html; do xcrun simctl openurl "$D" "http://localhost:8123/$u"; sleep 15; xcrun simctl io "$D" screenshot "out/$(echo $u | tr -d /).png"; done
       - run: |
-          rm -rf ci-out; mv out ci-out; git add ci-out
+          mkdir -p ci-out; cp out/*.png ci-out/; git add ci-out
           git -c user.name=ci -c user.email=noreply@anthropic.com commit -qm "Simulator screenshots"
-          git push origin HEAD:${GITHUB_REF_NAME}
+          git pull -q --rebase origin ${GITHUB_REF_NAME}; git push origin HEAD:${GITHUB_REF_NAME}
