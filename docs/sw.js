@@ -8,7 +8,7 @@ let mem=null;
 async function pack(){const v=await DB.get('v');if(!v)return null;if(mem&&mem.v.a===v.a&&mem.v.b===v.b)return mem;const key=await DB.get('key');if(!key)return null;const j=JSON.parse(await Pack.text(await DB.get('a'),key));return mem={v,key,...j,b:await DB.get('b')}}
 async function page(name){const p=await pack();if(!p)return Response.redirect(self.registration.scope,302);
  const h={'Content-Type':MIME[name.split('.').pop()]||'application/octet-stream','Cache-Control':'no-store'};
- if(name in p.text){const c=await DB.get('codes')||[];return new Response(p.text[name].replace(/⟪(\d+)⟫/g,(m,i)=>c[i]||'скрыт'),{headers:h})}
+ if(name in p.text){const c=await DB.get('codes')||[];let t=p.text[name].replace(/⟪(\d+)⟫/g,(m,i)=>c[i]||'скрыт');if(name==='plan.js')t+='\n;PLAN.esim='+JSON.stringify(await DB.get('esim')||[]).replace(/</g,'\\u003c');return new Response(t,{headers:h})}
  const q=p.bin[name];return q?new Response(await Pack.open(p.b.slice(q[0],q[0]+q[1]),p.key),{headers:h}):new Response('',{status:404})}
 self.addEventListener('fetch',e=>{const s=self.registration.scope,u=e.request.url.split(/[?#]/)[0];if(e.request.method!=='GET'||!u.startsWith(s))return;const n=decodeURIComponent(u.slice(s.length));
  if(n.startsWith('app/'))return e.respondWith(page(n.slice(4)||'index.html'));
