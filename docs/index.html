@@ -1,0 +1,26 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
+<title>Поездка</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="Поездка"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>:root{--bg:#f2f2f7;--card:#fff;--t:#000;--t2:#5d5d63;--btn:#0071e3;--bad:#c4001a}@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--t:#fff;--t2:#aeaeb2;--bad:#ff7a72}}
+*{box-sizing:border-box;margin:0}body{font:17px/1.45 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--t);padding:28px 20px calc(28px + env(safe-area-inset-bottom));max-width:520px;margin:auto}
+[hidden]{display:none!important}h1{font-size:32px;line-height:1.15;margin:0 0 10px}p{color:var(--t2)}ol{background:var(--card);border-radius:20px;padding:6px 18px 6px 40px;margin:18px 0}li{padding:10px 0}li b{font-weight:600}
+input{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--card);color:var(--t);font:600 17px ui-monospace,monospace;padding:0 14px;margin:18px 0 10px}button{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--btn);color:#fff;font:600 17px -apple-system,system-ui,sans-serif}button:disabled{opacity:.5}.l{background:none;color:var(--btn);font-weight:400}#m{margin-top:12px;min-height:24px}#m.bad{color:var(--bad)}img{width:64px;height:64px;border-radius:15px;margin-bottom:16px;display:block}</style></head><body>
+<main id="inst" hidden><img src="icon.png" alt=""><h1>Установить «Поездку»</h1><p>Займёт минуту. App Store не нужен.</p>
+<ol><li>Если страница открылась внутри Telegram, сначала откройте её <b>в Safari</b>: значок компаса или меню «…» и «Открыть в Safari».</li><li>Нажмите <b>«Поделиться»</b>: квадрат со стрелкой вверх. Если его не видно, сначала нажмите «…» внизу.</li><li>Выберите <b>«На экран „Домой“»</b> и «Добавить».</li><li>Откройте «Поездку» с экрана «Домой» и введите ключ.</li></ol>
+<button class="l" id="here">Открыть прямо здесь, без установки</button></main>
+<main id="lock" hidden><img src="icon.png" alt=""><h1>Введите ключ</h1><p>Он нужен один раз. Данные скачаются и будут открываться без интернета.</p>
+<form id="f"><input id="k" aria-label="Ключ" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button id="go">Открыть</button></form><p id="m" role="status"></p></main>
+<script src="lib.js"></script><script>
+'use strict';const $=i=>document.getElementById(i),say=(t,b)=>{$('m').textContent=t;$('m').className=b?'bad':''};
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+const run=async()=>{await navigator.serviceWorker.ready;location.replace('app/index.html')};
+const lock=()=>{$('inst').hidden=true;$('lock').hidden=false};
+(async()=>{
+ if(!('serviceWorker'in navigator)||!crypto.subtle){lock();$('go').disabled=true;return say('Этот браузер не подходит. Откройте ссылку в Safari.',1)}
+ navigator.serviceWorker.register('sw.js').catch(()=>say('Не получилось подготовить работу без интернета. Откройте ссылку в Safari.',1));
+ if(await DB.get('key')&&await DB.get('v'))return run();
+ if(ios&&!app)$('inst').hidden=false;else lock()})();
+$('here').onclick=lock;
+$('f').onsubmit=async e=>{e.preventDefault();const c=$('k').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==24)return say('В ключе 24 буквы и цифры. Проверьте, что он введён целиком.',1);
+ $('go').disabled=true;say('Скачиваю…');try{const key=await Pack.derive(c);await Pack.update(key,p=>say(`Скачиваю, ${p}%`),true);await DB.set('key',key);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();say('Готово');await run()}
+ catch(x){say(x.message==='key'?'Ключ не подходит.':'Не получилось скачать. Проверьте интернет и нажмите ещё раз.',1);$('go').disabled=false}};
+</script></body></html>

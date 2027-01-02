@@ -1,0 +1,19 @@
+name: shell
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["shell/**", ".github/workflows/shell.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash shell/build.sh
+      - run: bash shell/check.sh
+      - run: |
+          mkdir -p ci-out; cp out/*.png out/*.ipa ci-out/; git add -f ci-out
+          git -c user.name=ci -c user.email=noreply@anthropic.com commit -qm "Simulator screenshots and build"
+          git pull -q --rebase origin ${GITHUB_REF_NAME}; git push origin HEAD:${GITHUB_REF_NAME}
